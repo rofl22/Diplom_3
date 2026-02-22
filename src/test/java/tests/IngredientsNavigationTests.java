@@ -1,4 +1,3 @@
-
 package tests;
 
 import base.BaseTest;
@@ -6,10 +5,11 @@ import io.qameta.allure.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import pages.HomePage;
+
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -20,12 +20,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 public class IngredientsNavigationTests extends BaseTest {
 
     private HomePage homePage;
+    private WebDriverWait wait;
 
     @BeforeEach
     @Step("Инициализация страниц и переход на главную страницу")
     public void setUpIngredientsNavigationTest() {
         homePage = new HomePage(driver);
-
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
 
         driver.get(BASE_URL);
         homePage.waitForHomePageLoaded();
@@ -41,27 +42,16 @@ public class IngredientsNavigationTests extends BaseTest {
         homePage.scrollToFillingsSection();
 
 
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isFillingsTabActive());
 
 
         homePage.clickBunsTab();
 
 
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
+        wait.until(d -> homePage.isBunsTabActive());
 
         assertTrue(homePage.isBunsTabActive(),
                 "Таб 'Булки' не стал активным после клика");
-
-
         assertTrue(homePage.isBunsSectionHeaderDisplayed(),
                 "Заголовок раздела 'Булки' не видим после клика на таб");
     }
@@ -74,27 +64,16 @@ public class IngredientsNavigationTests extends BaseTest {
     public void testNavigateToSaucesSection() {
 
         homePage.scrollToBunsSection();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isBunsTabActive());
 
 
         homePage.clickSaucesTab();
 
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
 
+        wait.until(d -> homePage.isSaucesTabActive());
 
         assertTrue(homePage.isSaucesTabActive(),
                 "Таб 'Соусы' не стал активным после клика");
-
-
         assertTrue(homePage.isSaucesSectionHeaderDisplayed(),
                 "Заголовок раздела 'Соусы' не видим после клика на таб");
     }
@@ -107,27 +86,16 @@ public class IngredientsNavigationTests extends BaseTest {
     public void testNavigateToFillingsSection() {
 
         homePage.scrollToBunsSection();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isBunsTabActive());
 
 
         homePage.clickFillingsTab();
 
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
 
+        wait.until(d -> homePage.isFillingsTabActive());
 
         assertTrue(homePage.isFillingsTabActive(),
                 "Таб 'Начинки' не стал активным после клика");
-
-
         assertTrue(homePage.isFillingsSectionHeaderDisplayed(),
                 "Заголовок раздела 'Начинки' не видим после клика на таб");
     }
@@ -140,12 +108,7 @@ public class IngredientsNavigationTests extends BaseTest {
     public void testNavigateThroughAllSections() {
 
         homePage.clickSaucesTab();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isSaucesTabActive());
 
         assertTrue(homePage.isSaucesTabActive(),
                 "Таб 'Соусы' не стал активным после первого перехода");
@@ -154,12 +117,7 @@ public class IngredientsNavigationTests extends BaseTest {
 
 
         homePage.clickFillingsTab();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isFillingsTabActive());
 
         assertTrue(homePage.isFillingsTabActive(),
                 "Таб 'Начинки' не стал активным после второго перехода");
@@ -168,12 +126,7 @@ public class IngredientsNavigationTests extends BaseTest {
 
 
         homePage.clickBunsTab();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isBunsTabActive());
 
         assertTrue(homePage.isBunsTabActive(),
                 "Таб 'Булки' не стал активным после третьего перехода");
@@ -187,41 +140,23 @@ public class IngredientsNavigationTests extends BaseTest {
     @Story("Навигация по табам")
     @Severity(SeverityLevel.NORMAL)
     public void testTabActivationOnScroll() {
-
+        // Скролл к соусам
         homePage.scrollToSaucesSection();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
+        wait.until(d -> homePage.isSaucesTabActive());
 
         assertTrue(homePage.isSaucesTabActive(),
                 "Таб 'Соусы' не стал активным при скролле к разделу");
 
 
         homePage.scrollToFillingsSection();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
+        wait.until(d -> homePage.isFillingsTabActive());
 
         assertTrue(homePage.isFillingsTabActive(),
                 "Таб 'Начинки' не стал активным при скролле к разделу");
 
 
         homePage.scrollToBunsSection();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
+        wait.until(d -> homePage.isBunsTabActive());
 
         assertTrue(homePage.isBunsTabActive(),
                 "Таб 'Булки' не стал активным при скролле к разделу");
@@ -233,25 +168,18 @@ public class IngredientsNavigationTests extends BaseTest {
     @Story("Навигация по табам")
     @Severity(SeverityLevel.MINOR)
     public void testOnlyOneTabIsActive() {
-
+        // Проверяем начальное состояние
         boolean bunsActive = homePage.isBunsTabActive();
         boolean saucesActive = homePage.isSaucesTabActive();
         boolean fillingsActive = homePage.isFillingsTabActive();
 
-
         int activeTabsCount = (bunsActive ? 1 : 0) + (saucesActive ? 1 : 0) + (fillingsActive ? 1 : 0);
-
         assertTrue(activeTabsCount == 1,
                 "Должен быть активен ровно один таб, но активных: " + activeTabsCount);
 
-
+        // Кликаем на соусы и проверяем
         homePage.clickSaucesTab();
-
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        wait.until(d -> homePage.isSaucesTabActive());
 
         bunsActive = homePage.isBunsTabActive();
         saucesActive = homePage.isSaucesTabActive();

@@ -1,4 +1,3 @@
-
 package tests;
 
 import base.BaseTest;
@@ -6,7 +5,11 @@ import io.qameta.allure.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import pages.*;
+
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,33 +25,32 @@ public class LoginTests extends BaseTest {
     private HomePage homePage;
     private LoginPage loginPage;
     private RegisterPage registerPage;
+    private WebDriverWait wait;
 
     @BeforeEach
     @Step("Подготовка тестовых данных: регистрация нового пользователя")
     public void setUpTestData() {
-        // Генерируем уникальный email для каждого теста
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+
+
         userEmail = "testuser" + System.currentTimeMillis() + "@yandex.ru";
 
-        // Регистрируем нового пользователя для тестов входа
+
         driver.get(BASE_URL + "/register");
 
         registerPage = new RegisterPage(driver);
         loginPage = new LoginPage(driver);
         homePage = new HomePage(driver);
 
-        // Заполняем форму регистрации
+
         registerPage.waitForRegisterPageLoaded();
         registerPage.enterName(USER_NAME)
                 .enterEmail(userEmail)
                 .enterPassword(USER_PASSWORD)
                 .clickRegisterButton();
 
-        // Даем время на обработку запроса и редирект
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+
+        loginPage.waitForLoginPageLoaded();
     }
 
     @Test
@@ -57,25 +59,19 @@ public class LoginTests extends BaseTest {
     @Story("Позитивные сценарии входа")
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaMainPageButton() {
-        // Переходим на главную страницу
+
         driver.get(BASE_URL);
         homePage.waitForHomePageLoaded();
 
-        // Кликаем по кнопке "Войти в аккаунт"
+
         homePage.clickLoginButtonMain();
 
-        // Выполняем вход
+
         loginPage.waitForLoginPageLoaded();
         loginPage.login(userEmail, USER_PASSWORD);
 
-        // Даем время на обработку входа
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
 
-
+        homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Кнопка 'Оформить заказ' не отображается - вход не выполнен");
     }
@@ -86,25 +82,15 @@ public class LoginTests extends BaseTest {
     @Story("Позитивные сценарии входа")
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaPersonalAccountButton() {
-
         driver.get(BASE_URL);
         homePage.waitForHomePageLoaded();
 
-
         homePage.clickPersonalAccountButton();
-
 
         loginPage.waitForLoginPageLoaded();
         loginPage.login(userEmail, USER_PASSWORD);
 
-
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-
+        homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Кнопка 'Оформить заказ' не отображается - вход не выполнен");
     }
@@ -115,32 +101,19 @@ public class LoginTests extends BaseTest {
     @Story("Позитивные сценарии входа")
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaRegisterPageLink() {
-
         driver.get(BASE_URL + "/register");
         registerPage = new RegisterPage(driver);
         registerPage.waitForRegisterPageLoaded();
 
-
         registerPage.clickLoginLink();
-
 
         loginPage.waitForLoginPageLoaded();
         loginPage.login(userEmail, USER_PASSWORD);
 
-
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-
+        homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Кнопка 'Оформить заказ' не отображается - вход не выполнен");
     }
-
-
-
 
     @Test
     @DisplayName("Переход в личный кабинет авторизованного пользователя")
@@ -156,14 +129,7 @@ public class LoginTests extends BaseTest {
         loginPage.waitForLoginPageLoaded();
         loginPage.login(userEmail, USER_PASSWORD);
 
-
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-
+        homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Вход не выполнен - кнопка 'Оформить заказ' не отображается");
 
@@ -171,17 +137,10 @@ public class LoginTests extends BaseTest {
         homePage.clickPersonalAccountButton();
 
 
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-
+        wait.until(ExpectedConditions.urlContains("/account"));
         assertTrue(driver.getCurrentUrl().contains("/account"),
                 "Переход в личный кабинет не выполнен - URL не содержит '/account'");
     }
-
 
     @Test
     @DisplayName("Вход через кнопку в форме восстановления пароля")
@@ -189,41 +148,36 @@ public class LoginTests extends BaseTest {
     @Story("Позитивные сценарии входа")
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaForgotPasswordPageLink() {
-        // Переходим на страницу восстановления пароля
+
         driver.get(BASE_URL + "/forgot-password");
 
         ForgotPasswordPage forgotPasswordPage = new ForgotPasswordPage(driver);
         forgotPasswordPage.waitForForgotPasswordPageLoaded();
 
-        // Проверяем, что мы на странице восстановления пароля
+
         assertTrue(forgotPasswordPage.isForgotPasswordHeaderDisplayed(),
                 "Заголовок 'Восстановление пароля' не отображается");
 
-        // Кликаем по ссылке "Войти"
+
         forgotPasswordPage.clickLoginLink();
 
-        // Ожидаем загрузки страницы логина
+
         loginPage.waitForLoginPageLoaded();
 
-        // Проверяем, что мы на странице входа
+
         assertTrue(loginPage.isLoginHeaderDisplayed(),
                 "Заголовок 'Вход' не отображается - переход на страницу логина не выполнен");
 
-        // Выполняем вход
+
         loginPage.login(userEmail, USER_PASSWORD);
 
-        // Даем время на обработку входа
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
 
-        // Проверяем успешность входа
+        homePage.waitForHomePageLoaded();
+
+
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Кнопка 'Оформить заказ' не отображается - вход не выполнен");
     }
-
 
     @Test
     @DisplayName("Выход по кнопке «Выйти» в личном кабинете")
@@ -231,7 +185,7 @@ public class LoginTests extends BaseTest {
     @Story("Выход из системы")
     @Severity(SeverityLevel.CRITICAL)
     public void testLogoutFromProfilePage() {
-        // Шаг 1: Входим в систему
+
         driver.get(BASE_URL);
         homePage.waitForHomePageLoaded();
         homePage.clickLoginButtonMain();
@@ -239,31 +193,26 @@ public class LoginTests extends BaseTest {
         loginPage.waitForLoginPageLoaded();
         loginPage.login(userEmail, USER_PASSWORD);
 
-        // Даем время на обработку входа
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        homePage.waitForHomePageLoaded();
 
-        // Проверяем, что вход выполнен успешно
+
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Вход не выполнен - кнопка 'Оформить заказ' не отображается");
 
-        // Шаг 2: Переходим в личный кабинет
+
         homePage.clickPersonalAccountButton();
 
-        // Шаг 3: Создаем объект ProfilePage и ждем загрузки
+
         ProfilePage profilePage = new ProfilePage(driver);
         profilePage.waitForProfilePageLoaded();
 
-        // Проверяем, что мы на странице профиля
+
         assertTrue(profilePage.isProfileHeaderDisplayed(),
                 "Заголовок 'Профиль' не отображается");
         assertTrue(profilePage.isOnProfilePage(),
                 "URL не содержит '/account/profile'");
 
-        // Проверяем отображение элементов на странице профиля
+
         assertTrue(profilePage.isLogoutButtonDisplayed(),
                 "Кнопка 'Выход' не отображается");
         assertTrue(profilePage.isProfileInfoTextDisplayed(),
@@ -271,34 +220,26 @@ public class LoginTests extends BaseTest {
         assertTrue(profilePage.areFieldsDisabled(),
                 "Поля профиля должны быть заблокированы для редактирования");
 
-        // Шаг 4: Нажимаем кнопку "Выход"
+
         profilePage.clickLogoutButton();
 
-        // Шаг 5: Ждем редиректа на страницу логина
-        profilePage.waitForLogout();
 
-        // Проверяем, что произошел выход из аккаунта
+        loginPage.waitForLoginPageLoaded();
+
+
         assertTrue(loginPage.isLoginHeaderDisplayed(),
                 "Заголовок 'Вход' не отображается - выход не выполнен");
 
-        // Проверяем, что URL соответствует странице входа
+
         assertTrue(driver.getCurrentUrl().contains("/login"),
                 "URL не содержит '/login' после выхода");
 
-        // Шаг 6: Дополнительная проверка - пробуем зайти в личный кабинет
-        // Должны попасть на страницу логина, так как сессия завершена
+
         driver.get(BASE_URL + "/account/profile");
 
-        // Должны быть перенаправлены на страницу логина
-        try {
-            Thread.sleep(2000);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
 
+        loginPage.waitForLoginPageLoaded();
         assertTrue(loginPage.isLoginHeaderDisplayed(),
                 "После выхода попытка зайти в личный кабинет должна перенаправлять на страницу входа");
     }
-
-
 }
