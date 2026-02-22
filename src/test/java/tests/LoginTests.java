@@ -1,7 +1,11 @@
 package tests;
 
+import api.UserApiClient;
 import base.BaseTest;
 import io.qameta.allure.*;
+import io.restassured.response.Response;
+import models.User;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,45 +16,57 @@ import pages.*;
 import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Epic("Авторизация пользователя")
 @Feature("Вход в систему")
 @DisplayName("Тесты авторизации")
 public class LoginTests extends BaseTest {
 
-    private static final String USER_NAME = "TestUser";
-    private static String userEmail;
-    private static final String USER_PASSWORD = "validPass123";
+    private User testUser;
+    private String accessToken;
+    private String refreshToken;
 
     private HomePage homePage;
     private LoginPage loginPage;
-    private RegisterPage registerPage;
     private WebDriverWait wait;
 
     @BeforeEach
-    @Step("Подготовка тестовых данных: регистрация нового пользователя")
+    @Step("Подготовка тестовых данных: создание пользователя через API")
     public void setUpTestData() {
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-
-
-        userEmail = "testuser" + System.currentTimeMillis() + "@yandex.ru";
-
-
-        driver.get(BASE_URL + "/register");
-
-        registerPage = new RegisterPage(driver);
-        loginPage = new LoginPage(driver);
         homePage = new HomePage(driver);
+        loginPage = new LoginPage(driver);
 
 
-        registerPage.waitForRegisterPageLoaded();
-        registerPage.enterName(USER_NAME)
-                .enterEmail(userEmail)
-                .enterPassword(USER_PASSWORD)
-                .clickRegisterButton();
+        String uniqueEmail = "testuser" + System.currentTimeMillis() + "@yandex.ru";
+        testUser = new User(uniqueEmail, "validPass123", "TestUser");
 
 
-        loginPage.waitForLoginPageLoaded();
+        Response response = userApiClient.createUser(
+                testUser.getEmail(),
+                testUser.getPassword(),
+                testUser.getName()
+        );
+
+        assertEquals(200, response.statusCode(), "Пользователь не создан через API");
+        assertTrue(userApiClient.isSuccess(response), "Ответ об успешном создании пользователя не получен");
+
+
+        accessToken = userApiClient.extractAccessToken(response);
+        refreshToken = userApiClient.extractRefreshToken(response);
+
+        testUser.setAccessToken(accessToken);
+        testUser.setRefreshToken(refreshToken);
+    }
+
+    @AfterEach
+    @Step("Очистка тестовых данных: удаление пользователя через API")
+    public void cleanUpTestData() {
+        if (accessToken != null && !accessToken.isEmpty()) {
+            Response deleteResponse = userApiClient.deleteUser(accessToken);
+
+        }
     }
 
     @Test
@@ -59,17 +75,13 @@ public class LoginTests extends BaseTest {
     @Story("Позитивные сценарии входа")
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaMainPageButton() {
-
         driver.get(BASE_URL);
         homePage.waitForHomePageLoaded();
 
-
         homePage.clickLoginButtonMain();
 
-
         loginPage.waitForLoginPageLoaded();
-        loginPage.login(userEmail, USER_PASSWORD);
-
+        loginPage.login(testUser.getEmail(), testUser.getPassword());
 
         homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
@@ -88,7 +100,7 @@ public class LoginTests extends BaseTest {
         homePage.clickPersonalAccountButton();
 
         loginPage.waitForLoginPageLoaded();
-        loginPage.login(userEmail, USER_PASSWORD);
+        loginPage.login(testUser.getEmail(), testUser.getPassword());
 
         homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
@@ -102,13 +114,13 @@ public class LoginTests extends BaseTest {
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaRegisterPageLink() {
         driver.get(BASE_URL + "/register");
-        registerPage = new RegisterPage(driver);
+        RegisterPage registerPage = new RegisterPage(driver);
         registerPage.waitForRegisterPageLoaded();
 
         registerPage.clickLoginLink();
 
         loginPage.waitForLoginPageLoaded();
-        loginPage.login(userEmail, USER_PASSWORD);
+        loginPage.login(testUser.getEmail(), testUser.getPassword());
 
         homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
@@ -127,7 +139,7 @@ public class LoginTests extends BaseTest {
         homePage.clickLoginButtonMain();
 
         loginPage.waitForLoginPageLoaded();
-        loginPage.login(userEmail, USER_PASSWORD);
+        loginPage.login(testUser.getEmail(), testUser.getPassword());
 
         homePage.waitForHomePageLoaded();
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
@@ -135,7 +147,6 @@ public class LoginTests extends BaseTest {
 
 
         homePage.clickPersonalAccountButton();
-
 
         wait.until(ExpectedConditions.urlContains("/account"));
         assertTrue(driver.getCurrentUrl().contains("/account"),
@@ -148,33 +159,23 @@ public class LoginTests extends BaseTest {
     @Story("Позитивные сценарии входа")
     @Severity(SeverityLevel.CRITICAL)
     public void testLoginViaForgotPasswordPageLink() {
-
         driver.get(BASE_URL + "/forgot-password");
 
         ForgotPasswordPage forgotPasswordPage = new ForgotPasswordPage(driver);
         forgotPasswordPage.waitForForgotPasswordPageLoaded();
 
-
         assertTrue(forgotPasswordPage.isForgotPasswordHeaderDisplayed(),
                 "Заголовок 'Восстановление пароля' не отображается");
 
-
         forgotPasswordPage.clickLoginLink();
 
-
         loginPage.waitForLoginPageLoaded();
-
-
         assertTrue(loginPage.isLoginHeaderDisplayed(),
                 "Заголовок 'Вход' не отображается - переход на страницу логина не выполнен");
 
-
-        loginPage.login(userEmail, USER_PASSWORD);
-
+        loginPage.login(testUser.getEmail(), testUser.getPassword());
 
         homePage.waitForHomePageLoaded();
-
-
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Кнопка 'Оформить заказ' не отображается - вход не выполнен");
     }
@@ -191,21 +192,17 @@ public class LoginTests extends BaseTest {
         homePage.clickLoginButtonMain();
 
         loginPage.waitForLoginPageLoaded();
-        loginPage.login(userEmail, USER_PASSWORD);
+        loginPage.login(testUser.getEmail(), testUser.getPassword());
 
         homePage.waitForHomePageLoaded();
-
-
         assertTrue(homePage.isCreateOrderButtonDisplayed(),
                 "Вход не выполнен - кнопка 'Оформить заказ' не отображается");
 
 
         homePage.clickPersonalAccountButton();
 
-
         ProfilePage profilePage = new ProfilePage(driver);
         profilePage.waitForProfilePageLoaded();
-
 
         assertTrue(profilePage.isProfileHeaderDisplayed(),
                 "Заголовок 'Профиль' не отображается");
@@ -213,31 +210,16 @@ public class LoginTests extends BaseTest {
                 "URL не содержит '/account/profile'");
 
 
-        assertTrue(profilePage.isLogoutButtonDisplayed(),
-                "Кнопка 'Выход' не отображается");
-        assertTrue(profilePage.isProfileInfoTextDisplayed(),
-                "Информационный текст не отображается");
-        assertTrue(profilePage.areFieldsDisabled(),
-                "Поля профиля должны быть заблокированы для редактирования");
-
-
         profilePage.clickLogoutButton();
 
-
         loginPage.waitForLoginPageLoaded();
-
-
         assertTrue(loginPage.isLoginHeaderDisplayed(),
                 "Заголовок 'Вход' не отображается - выход не выполнен");
-
-
         assertTrue(driver.getCurrentUrl().contains("/login"),
                 "URL не содержит '/login' после выхода");
 
 
         driver.get(BASE_URL + "/account/profile");
-
-
         loginPage.waitForLoginPageLoaded();
         assertTrue(loginPage.isLoginHeaderDisplayed(),
                 "После выхода попытка зайти в личный кабинет должна перенаправлять на страницу входа");

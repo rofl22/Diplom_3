@@ -59,4 +59,16 @@ public class RegisterPage extends BasePage {
     public void waitForRegisterPageLoaded() {
         wait.until(ExpectedConditions.visibilityOfElementLocated(registerHeader));
     }
+
+
+
+    @Step("Проверить, что страница регистрации загружена")
+    public boolean isRegisterPageLoaded() {
+        try {
+            return wait.until(ExpectedConditions.visibilityOfElementLocated(registerHeader)).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
 }
