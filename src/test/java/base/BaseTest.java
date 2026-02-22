@@ -1,12 +1,8 @@
-
 package base;
 
-import io.github.bonigarcia.wdm.WebDriverManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 
 import java.time.Duration;
 
@@ -16,18 +12,23 @@ public class BaseTest {
 
     @BeforeEach
     public void setUp() {
-        //WebDriverManager.chromedriver().setup();
-        WebDriverManager.chromedriver()
-                .driverVersion("145.0.7632.76") // Явное указание версии
-                .setup();
-        ChromeOptions options = new ChromeOptions();
+        DriverConfig config = new DriverConfig();
 
-        options.addArguments("--no-sandbox");
-        options.addArguments("--disable-dev-shm-usage");
-        options.addArguments("--window-size=1920,1080");
+        // Определяем тип браузера из системных свойств
+        String browserProperty = System.getProperty("browser", "YANDEX");
+        config.setBrowserType(BrowserType.valueOf(browserProperty.toUpperCase()));
 
-        driver = new ChromeDriver(options);
-        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
+        // Настройка для Yandex Browser
+        if (config.getBrowserType() == BrowserType.YANDEX) {
+            // Путь к Яндекс Браузеру (из вашего лога)
+            config.setYandexBrowserPath("C:\\Users\\bebra\\AppData\\Local\\Yandex\\YandexBrowser\\Application\\browser.exe");
+
+            // Путь к драйверу (если скачали вручную)
+            config.setYandexDriverPath("C:\\drivers\\chromedriver-win64\\chromedriver.exe");
+        }
+
+        driver = DriverFactory.createDriver(config);
+        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
         driver.manage().window().maximize();
     }
 
